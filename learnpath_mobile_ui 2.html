@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LearnPath AI — 모바일 UI</title>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700;900&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #060C16;
+  --bg2: #0D1829;
+  --card: #111C2E;
+  --card2: #162236;
+  --border: rgba(255,255,255,0.08);
+  --blue: #3B8EF0;
+  --blue2: #60A8FF;
+  --blue3: #1A5FCC;
+  --glow: rgba(59,142,240,0.25);
+  --green: #30D158;
+  --green2: rgba(48,209,88,0.15);
+  --orange: #FF9F0A;
+  --orange2: rgba(255,159,10,0.15);
+  --red: #FF453A;
+  --red2: rgba(255,69,58,0.15);
+  --purple: #BF5AF2;
+  --purple2: rgba(191,90,242,0.15);
+  --t1: #FFFFFF;
+  --t2: rgba(255,255,255,0.65);
+  --t3: rgba(255,255,255,0.35);
+  --radius: 20px;
+  --radius-sm: 12px;
+}
+
+body {
+  background: #0A0A0F;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  font-family: 'Noto Sans KR', sans-serif;
+  padding: 40px 20px;
+}
+
+/* ── 화면 선택 탭 (데스크탑) ── */
+.screen-selector {
+  position: fixed; top: 20px; left: 50%; transform: translateX(-50%);
+  display: flex; gap: 6px; z-index: 1000;
+  background: rgba(255,255,255,0.06);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 30px; padding: 5px;
+  backdrop-filter: blur(10px);
+}
+.sel-btn {
+  padding: 7px 16px; border-radius: 20px;
+  border: none; cursor: pointer;
+  font-size: 12px; font-weight: 600;
+  font-family: 'Noto Sans KR', sans-serif;
+  color: rgba(255,255,255,0.5);
+  background: transparent; transition: all 0.2s;
+}
+.sel-btn.active { background: var(--blue); color: white; }
+
+/* ── 폰 프레임 ── */
+.phone-frame {
+  width: 390px;
+  height: 844px;
+  background: #1C1C1E;
+  border-radius: 54px;
+  box-shadow:
+    0 0 0 2px #3A3A3C,
+    0 0 0 4px #1C1C1E,
+    0 30px 80px rgba(0,0,0,0.7),
+    0 0 60px rgba(59,142,240,0.08);
+  position: relative;
+  overflow: hidden;
+}
+
+/* 노치 */
+.notch {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 126px; height: 34px;
+  background: #1C1C1E; border-radius: 0 0 20px 20px;
+  z-index: 100;
+}
+/* 다이나믹 아일랜드 */
+.dynamic-island {
+  position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+  width: 120px; height: 34px;
+  background: #000; border-radius: 20px;
+  z-index: 101;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.di-camera { width: 10px; height: 10px; border-radius: 50%; background: #1A1A1A; border: 1px solid #333; }
+.di-sensor { width: 10px; height: 10px; border-radius: 50%; background: #1A2A3A; }
+
+/* 상태바 */
+.status-bar {
+  position: absolute; top: 0; left: 0; right: 0; height: 54px;
+  display: flex; align-items: flex-end; padding: 0 28px 8px;
+  justify-content: space-between; z-index: 50;
+  color: white; font-size: 12px; font-weight: 600;
+}
+.status-time { font-size: 15px; font-weight: 700; }
+.status-icons { display: flex; align-items: center; gap: 5px; font-size: 13px; }
+
+/* 스크린 컨테이너 */
+.phone-screen {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  background: var(--bg);
+  overflow-y: auto; overflow-x: hidden;
+  scrollbar-width: none;
+}
+.phone-screen::-webkit-scrollbar { display: none; }
+
+/* 각 앱 화면 */
+.app-screen { display: none; min-height: 100%; }
+.app-screen.visible { display: block; }
+
+/* 홈 인디케이터 */
+.home-indicator {
+  position: fixed; bottom: 8px; left: 50%; transform: translateX(-50%);
+  width: 134px; height: 5px; background: rgba(255,255,255,0.3);
+  border-radius: 3px; z-index: 200;
+  pointer-events: none;
+}
+
+/* ════════════════
+   공통 컴포넌트
+   ════════════════ */
+.px { padding-left: 20px; padding-right: 20px; }
+
+.section-label {
+  font-size: 11px; font-weight: 700; letter-spacing: 1px;
+  text-transform: uppercase; color: var(--t3); margin-bottom: 10px;
+}
+
+.card {
+  background: var(--card); border-radius: var(--radius);
+  border: 1px solid var(--border);
+}
+
+.chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 600;
+}
+.chip-blue { background: rgba(59,142,240,0.2); color: var(--blue2); }
+.chip-green { background: var(--green2); color: var(--green); }
+.chip-orange { background: var(--orange2); color: var(--orange); }
+
+@keyframes fadeUp { from{opacity:0;transform:translateY(14px)} to{opacity:1;transform:translateY(0)} }
+@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.4} }
+@keyframes shimmer {
+  0%{background-position:-400px 0}
+  100%{background-position:400px 0}
+}
+.fade-up { animation: fadeUp 0.4s ease both; }
+.stagger1 { animation-delay: 0.05s; }
+.stagger2 { animation-delay: 0.10s; }
+.stagger3 { animation-delay: 0.15s; }
+.stagger4 { animation-delay: 0.20s; }
+
+/* ════════════════
+   SCREEN 1: 홈
+   ════════════════ */
+#s-home {
+  background: linear-gradient(180deg, #0B1525 0%, var(--bg) 40%);
+  padding-bottom: 100px;
+}
+
+.home-hero {
+  padding: 62px 20px 24px;
+  position: relative;
+}
+.hero-glow {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+  width: 300px; height: 200px;
+  background: radial-gradient(ellipse, rgba(59,142,240,0.2) 0%, transparent 70%);
+  pointer-events: none;
+}
+.greeting { font-size: 13px; color: var(--t3); margin-bottom: 4px; font-weight: 500; }
+.hero-name { font-family: 'Noto Sans KR', sans-serif; font-size: 24px; font-weight: 900; color: var(--t1); line-height: 1.3; margin-bottom: 14px; letter-spacing: -0.5px; }
+.hero-name span { color: var(--blue2); }
+
+.dday-card {
+  background: linear-gradient(135deg, var(--blue3) 0%, var(--blue) 100%);
+  border-radius: 18px; padding: 18px 20px;
+  display: flex; align-items: center; justify-content: space-between;
+  margin-bottom: 20px; position: relative; overflow: hidden;
+}
+.dday-card::after {
+  content: '';
+  position: absolute; right: -20px; top: -20px;
+  width: 100px; height: 100px; border-radius: 50%;
+  background: rgba(255,255,255,0.08);
+}
+.dday-left {}
+.dday-label { font-size: 11px; font-weight: 600; color: rgba(255,255,255,0.7); margin-bottom: 2px; }
+.dday-num { font-family: 'Noto Sans KR', sans-serif; font-size: 36px; font-weight: 900; color: white; line-height: 1; letter-spacing: -1px; }
+.dday-sub { font-size: 12px; color: rgba(255,255,255,0.7); margin-top: 2px; }
+.dday-ring { position: relative; width: 64px; height: 64px; }
+.dday-ring svg { transform: rotate(-90deg); }
+.dday-ring-center {
+  position: absolute; inset: 0;
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.ring-pct { font-size: 14px; font-weight: 800; color: white; }
+.ring-sub { font-size: 9px; color: rgba(255,255,255,0.6); }
+
+/* 오늘 할 일 */
+.today-section { padding: 0 20px; margin-bottom: 20px; }
+.todo-list { display: flex; flex-direction: column; gap: 8px; }
+.todo-item {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 14px; padding: 14px 16px;
+  display: flex; align-items: center; gap: 12px;
+  transition: all 0.2s; cursor: pointer;
+}
+.todo-item.done { opacity: 0.5; }
+.todo-check {
+  width: 22px; height: 22px; border-radius: 50%;
+  border: 2px solid var(--border); flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  transition: all 0.2s; cursor: pointer;
+}
+.todo-check.checked { background: var(--green); border-color: var(--green); }
+.todo-check.checked::after { content: '✓'; font-size: 12px; color: white; font-weight: 700; }
+.todo-info { flex: 1; }
+.todo-subject { font-size: 14px; font-weight: 600; color: var(--t1); margin-bottom: 2px; }
+.todo-detail { font-size: 11px; color: var(--t3); }
+.todo-time { font-size: 12px; font-weight: 600; color: var(--t2); }
+
+/* 스트릭 */
+.streak-card {
+  margin: 0 20px 20px;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 18px; padding: 16px 18px;
+  display: flex; align-items: center; gap: 14px;
+}
+.streak-icon { font-size: 32px; }
+.streak-info { flex: 1; }
+.streak-num { font-family: 'Noto Sans KR', sans-serif; font-size: 20px; font-weight: 900; color: var(--orange); letter-spacing: -0.5px; }
+.streak-label { font-size: 12px; color: var(--t3); }
+.streak-dots { display: flex; gap: 4px; }
+.sdot { width: 8px; height: 8px; border-radius: 50%; }
+.sdot.on { background: var(--orange); }
+.sdot.off { background: var(--border); }
+
+/* ════════════════
+   SCREEN 2: 계획
+   ════════════════ */
+#s-plan { padding-bottom: 100px; }
+
+.plan-header {
+  padding: 62px 20px 20px;
+  background: linear-gradient(180deg, var(--bg2) 0%, transparent 100%);
+}
+.plan-title { font-family: 'Noto Sans KR', sans-serif; font-size: 20px; font-weight: 900; color: var(--t1); margin-bottom: 4px; letter-spacing: -0.5px; }
+.plan-sub { font-size: 13px; color: var(--t3); }
+
+/* 주간 미니 캘린더 */
+.week-strip {
+  padding: 0 20px 16px;
+  display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none;
+}
+.week-strip::-webkit-scrollbar { display: none; }
+.week-day {
+  flex-shrink: 0; width: 46px; border-radius: 14px;
+  padding: 10px 0; text-align: center;
+  background: var(--card); border: 1px solid var(--border);
+  cursor: pointer; transition: all 0.2s;
+}
+.week-day.today {
+  background: var(--blue); border-color: var(--blue);
+  box-shadow: 0 4px 16px var(--glow);
+}
+.week-day.has-plan { border-color: rgba(59,142,240,0.3); }
+.wd-name { font-size: 10px; font-weight: 600; color: var(--t3); margin-bottom: 6px; }
+.week-day.today .wd-name { color: rgba(255,255,255,0.8); }
+.wd-num { font-size: 15px; font-weight: 700; color: var(--t2); }
+.week-day.today .wd-num { color: white; }
+.wd-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--blue2); margin: 4px auto 0; }
+.week-day.today .wd-dot { background: rgba(255,255,255,0.6); }
+
+/* 오늘 상세 계획 */
+.plan-block { margin: 0 20px 12px; }
+.pb-time { font-size: 11px; color: var(--t3); font-weight: 600; margin-bottom: 6px; }
+.pb-card {
+  border-radius: 16px; padding: 16px;
+  display: flex; align-items: center; gap: 14px;
+  cursor: pointer; transition: all 0.15s;
+}
+.pb-card:active { transform: scale(0.98); }
+.pb-icon {
+  width: 42px; height: 42px; border-radius: 12px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px; flex-shrink: 0;
+}
+.pb-info { flex: 1; }
+.pb-subject { font-size: 15px; font-weight: 700; color: var(--t1); margin-bottom: 2px; }
+.pb-detail { font-size: 12px; color: var(--t3); }
+.pb-right { text-align: right; }
+.pb-duration { font-size: 13px; font-weight: 700; color: var(--t2); }
+.pb-status { font-size: 11px; color: var(--t3); margin-top: 2px; }
+.pb-progress { margin-top: 8px; height: 3px; background: rgba(255,255,255,0.08); border-radius: 2px; overflow: hidden; }
+.pb-progress-fill { height: 100%; border-radius: 2px; transition: width 0.5s ease; }
+
+/* ════════════════
+   SCREEN 3: 매칭
+   ════════════════ */
+#s-match { padding-bottom: 100px; }
+
+.match-header {
+  padding: 62px 20px 20px;
+  background: linear-gradient(180deg, var(--bg2) 0%, transparent 100%);
+}
+.match-title { font-family: 'Noto Sans KR', sans-serif; font-size: 20px; font-weight: 900; color: var(--t1); margin-bottom: 4px; letter-spacing: -0.5px; }
+
+/* 내 성향 요약 */
+.profile-summary {
+  margin: 0 20px 20px;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 18px; padding: 16px 18px;
+}
+.ps-title { font-size: 12px; color: var(--t3); font-weight: 600; margin-bottom: 10px; }
+.ps-chips { display: flex; gap: 6px; flex-wrap: wrap; }
+
+/* 강사 카드 */
+.teacher-card-m {
+  margin: 0 20px 12px;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 20px; padding: 18px;
+  cursor: pointer; transition: all 0.2s;
+  position: relative; overflow: hidden;
+}
+.teacher-card-m.best { border-color: rgba(59,142,240,0.5); }
+.teacher-card-m.best::before {
+  content: '🏆 AI 추천 1위';
+  position: absolute; top: 0; right: 0;
+  background: var(--blue); color: white;
+  font-size: 10px; font-weight: 700;
+  padding: 5px 12px; border-radius: 0 20px 0 12px;
+}
+.tc-top { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 14px; }
+.tc-avatar {
+  width: 48px; height: 48px; border-radius: 14px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 22px; flex-shrink: 0;
+}
+.tc-info { flex: 1; }
+.tc-name { font-size: 15px; font-weight: 700; color: var(--t1); margin-bottom: 2px; }
+.tc-meta { font-size: 11px; color: var(--t3); }
+.tc-score {
+  text-align: right;
+}
+.tc-score-num { font-family: 'Noto Sans KR', sans-serif; font-size: 26px; font-weight: 900; color: var(--blue2); line-height: 1; letter-spacing: -1px; }
+.tc-score-lbl { font-size: 10px; color: var(--t3); }
+
+/* 매칭 점수 바 */
+.match-bars { display: flex; flex-direction: column; gap: 7px; }
+.mb-row { display: flex; align-items: center; gap: 8px; }
+.mb-label { font-size: 10px; color: var(--t3); font-weight: 600; width: 72px; flex-shrink: 0; }
+.mb-bg { flex: 1; height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; }
+.mb-fill { height: 100%; border-radius: 2px; transition: width 1s ease; }
+.mb-pct { font-size: 10px; font-weight: 700; color: var(--t2); width: 26px; text-align: right; }
+
+/* ════════════════
+   SCREEN 4: 리포트 (학부모)
+   ════════════════ */
+#s-report { padding-bottom: 100px; }
+
+.report-header {
+  padding: 62px 20px 24px;
+  background: linear-gradient(180deg, #0B1E35 0%, transparent 100%);
+}
+.report-month { font-size: 12px; color: var(--blue2); font-weight: 700; margin-bottom: 4px; }
+.report-title { font-family: 'Noto Sans KR', sans-serif; font-size: 20px; font-weight: 900; color: var(--t1); letter-spacing: -0.5px; }
+
+/* 통계 그리드 */
+.stats-grid {
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 10px; padding: 0 20px 16px;
+}
+.stat-tile {
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 18px; padding: 16px;
+}
+.st-label { font-size: 10px; color: var(--t3); font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+.st-num { font-family: 'Noto Sans KR', sans-serif; font-size: 26px; font-weight: 900; color: var(--t1); line-height: 1; letter-spacing: -1px; }
+.st-unit { font-size: 14px; font-weight: 500; }
+.st-delta { font-size: 11px; font-weight: 600; margin-top: 4px; }
+.st-up { color: var(--green); }
+.st-down { color: var(--red); }
+
+/* 성적 차트 (SVG) */
+.grade-chart-wrap {
+  margin: 0 20px 16px;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 20px; padding: 18px;
+}
+.gc-title { font-size: 13px; font-weight: 700; color: var(--t1); margin-bottom: 14px; }
+.grade-svg { width: 100%; overflow: visible; }
+
+/* 과목별 */
+.subjects-card {
+  margin: 0 20px 16px;
+  background: var(--card); border: 1px solid var(--border);
+  border-radius: 20px; padding: 18px;
+}
+.sc-title { font-size: 13px; font-weight: 700; color: var(--t1); margin-bottom: 14px; }
+.sc-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--border); }
+.sc-row:last-child { border-bottom: none; }
+.sc-name { font-size: 13px; font-weight: 600; color: var(--t2); width: 36px; }
+.grade-badge {
+  width: 24px; height: 24px; border-radius: 7px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 11px; font-weight: 800; flex-shrink: 0;
+}
+.gb-1 { background: rgba(255,214,10,0.2); color: #FFD60A; }
+.gb-2 { background: var(--green2); color: var(--green); }
+.gb-3 { background: rgba(59,142,240,0.2); color: var(--blue2); }
+.gb-4 { background: var(--purple2); color: var(--purple); }
+.gb-5 { background: var(--red2); color: var(--red); }
+.sc-bar-bg { flex: 1; height: 5px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; }
+.sc-bar-fill { height: 100%; border-radius: 3px; }
+.sc-delta { font-size: 11px; font-weight: 700; width: 24px; text-align: right; }
+
+/* AI 피드백 카드 */
+.feedback-card {
+  margin: 0 20px 12px;
+  border-radius: 18px; padding: 16px 18px;
+  border-left: 3px solid transparent;
+}
+.fc-blue { background: rgba(59,142,240,0.1); border-color: var(--blue); }
+.fc-green { background: rgba(48,209,88,0.1); border-color: var(--green); }
+.fc-orange { background: rgba(255,159,10,0.1); border-color: var(--orange); }
+.fc-title { font-size: 12px; font-weight: 700; margin-bottom: 6px; }
+.fc-blue .fc-title { color: var(--blue2); }
+.fc-green .fc-title { color: var(--green); }
+.fc-orange .fc-title { color: var(--orange); }
+.fc-body { font-size: 13px; color: var(--t2); line-height: 1.6; }
+
+/* ════════════════
+   바텀 네비
+   ════════════════ */
+.bottom-nav {
+  position: absolute; bottom: 0; left: 0; right: 0;
+  height: 82px;
+  background: rgba(13,24,41,0.96);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid var(--border);
+  display: flex; align-items: flex-start; padding-top: 10px;
+  z-index: 50;
+}
+.bnav-item {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+  gap: 4px; background: none; border: none; cursor: pointer;
+  font-family: 'Noto Sans KR', sans-serif; transition: all 0.2s;
+}
+.bnav-icon-wrap {
+  width: 32px; height: 32px; border-radius: 10px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px; transition: all 0.2s;
+}
+.bnav-item.active .bnav-icon-wrap { background: rgba(59,142,240,0.2); }
+.bnav-label { font-size: 10px; font-weight: 600; color: var(--t3); }
+.bnav-item.active .bnav-label { color: var(--blue2); }
+.bnav-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--blue); opacity: 0; }
+.bnav-item.active .bnav-dot { opacity: 1; }
+
+/* 히트맵 */
+.heatmap-grid {
+  display: grid; grid-template-columns: repeat(7,1fr); gap: 3px;
+  padding: 0 20px 16px;
+}
+.hm-cell { aspect-ratio:1; border-radius: 3px; }
+.hm-0 { background: rgba(255,255,255,0.04); }
+.hm-1 { background: rgba(59,142,240,0.2); }
+.hm-2 { background: rgba(59,142,240,0.45); }
+.hm-3 { background: var(--blue); }
+.hm-4 { background: #1A5FCC; }
+</style>
+</head>
+<body>
+
+<!-- 화면 선택 탭 -->
+<div class="screen-selector">
+  <button class="sel-btn active" onclick="showScreen('home',this)">🏠 홈</button>
+  <button class="sel-btn" onclick="showScreen('plan',this)">📋 계획</button>
+  <button class="sel-btn" onclick="showScreen('match',this)">🎯 매칭</button>
+  <button class="sel-btn" onclick="showScreen('report',this)">📊 리포트</button>
+</div>
+
+<!-- ── 폰 프레임 ── -->
+<div class="phone-frame">
+
+  <!-- 다이나믹 아일랜드 -->
+  <div class="dynamic-island">
+    <div class="di-camera"></div>
+    <div class="di-sensor"></div>
+  </div>
+
+  <!-- 상태바 -->
+  <div class="status-bar">
+    <div class="status-time">9:41</div>
+    <div class="status-icons">
+      <span>●●●</span>
+      <span>WiFi</span>
+      <span>🔋</span>
+    </div>
+  </div>
+
+  <!-- 스크린 -->
+  <div class="phone-screen" id="phoneScreen">
+
+    <!-- ════ 홈 화면 ════ -->
+    <div class="app-screen visible" id="s-home">
+      <div class="home-hero">
+        <div class="hero-glow"></div>
+        <div class="greeting fade-up">안녕하세요 👋</div>
+        <div class="hero-name fade-up stagger1">김지수 님의<br><span>오늘도 한 걸음</span></div>
+
+        <!-- D-day 카드 -->
+        <div class="dday-card fade-up stagger2">
+          <div class="dday-left">
+            <div class="dday-label">수능까지</div>
+            <div class="dday-num">187</div>
+            <div class="dday-sub">일 남았어요</div>
+          </div>
+          <div class="dday-ring">
+            <svg width="64" height="64" viewBox="0 0 64 64">
+              <circle cx="32" cy="32" r="26" fill="none" stroke="rgba(255,255,255,0.15)" stroke-width="6"/>
+              <circle cx="32" cy="32" r="26" fill="none" stroke="white" stroke-width="6"
+                stroke-dasharray="163" stroke-dashoffset="44" stroke-linecap="round"/>
+            </svg>
+            <div class="dday-ring-center">
+              <div class="ring-pct">73%</div>
+              <div class="ring-sub">달성</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 스트릭 -->
+      <div class="streak-card fade-up stagger2">
+        <div class="streak-icon">🔥</div>
+        <div class="streak-info">
+          <div class="streak-num">14일</div>
+          <div class="streak-label">연속 학습 기록 — 역대 최고!</div>
+        </div>
+        <div class="streak-dots">
+          <div class="sdot on"></div><div class="sdot on"></div><div class="sdot on"></div>
+          <div class="sdot on"></div><div class="sdot on"></div><div class="sdot off"></div><div class="sdot off"></div>
+        </div>
+      </div>
+
+      <!-- 오늘 할 일 -->
+      <div class="today-section">
+        <div class="section-label">오늘 할 일 · 3/5 완료</div>
+        <div class="todo-list">
+          <div class="todo-item fade-up stagger2">
+            <div class="todo-check checked" onclick="toggleTodo(this)"></div>
+            <div class="todo-info">
+              <div class="todo-subject">국어 — 비문학 지문 3개</div>
+              <div class="todo-detail">이○○ 강사 · 수능특강 Part 3</div>
+            </div>
+            <div class="todo-time">1.5h</div>
+          </div>
+          <div class="todo-item fade-up stagger3">
+            <div class="todo-check checked" onclick="toggleTodo(this)"></div>
+            <div class="todo-info">
+              <div class="todo-subject">수학 — 미적분 오답 복습</div>
+              <div class="todo-detail">박○○ 강사 · 킬러문항 입문 5강</div>
+            </div>
+            <div class="todo-time">2h</div>
+          </div>
+          <div class="todo-item fade-up stagger4">
+            <div class="todo-check checked" onclick="toggleTodo(this)"></div>
+            <div class="todo-info">
+              <div class="todo-subject">영어 — 듣기 모의 1회분</div>
+              <div class="todo-detail">EBS 수능특강 영어</div>
+            </div>
+            <div class="todo-time">0.5h</div>
+          </div>
+          <div class="todo-item fade-up">
+            <div class="todo-check" onclick="toggleTodo(this)"></div>
+            <div class="todo-info">
+              <div class="todo-subject">탐구 — 생명과학 3단원 개념</div>
+              <div class="todo-detail">최○○ 강사 · 단원 총정리</div>
+            </div>
+            <div class="todo-time">1h</div>
+          </div>
+          <div class="todo-item fade-up">
+            <div class="todo-check" onclick="toggleTodo(this)"></div>
+            <div class="todo-info">
+              <div class="todo-subject">수학 — 확률·통계 기출 5문</div>
+              <div class="todo-detail">기출 OX풀이 자체 복습</div>
+            </div>
+            <div class="todo-time">1h</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ 학습 계획 화면 ════ -->
+    <div class="app-screen" id="s-plan">
+      <div class="plan-header">
+        <div class="plan-title">이번 주 학습 계획</div>
+        <div class="plan-sub">수능 D-187 · 주간 목표 달성률 73%</div>
+      </div>
+
+      <!-- 주간 날짜 스트립 -->
+      <div class="week-strip">
+        <div class="week-day"><div class="wd-name">월</div><div class="wd-num">14</div><div class="wd-dot"></div></div>
+        <div class="week-day"><div class="wd-name">화</div><div class="wd-num">15</div><div class="wd-dot"></div></div>
+        <div class="week-day"><div class="wd-name">수</div><div class="wd-num">16</div><div class="wd-dot"></div></div>
+        <div class="week-day"><div class="wd-name">목</div><div class="wd-num">17</div><div class="wd-dot"></div></div>
+        <div class="week-day today"><div class="wd-name">금</div><div class="wd-num">18</div><div class="wd-dot"></div></div>
+        <div class="week-day has-plan"><div class="wd-name">토</div><div class="wd-num">19</div><div class="wd-dot"></div></div>
+        <div class="week-day has-plan"><div class="wd-name">일</div><div class="wd-num">20</div><div class="wd-dot"></div></div>
+      </div>
+
+      <!-- 오늘 일정 -->
+      <div class="px" style="margin-bottom:10px;">
+        <div class="section-label">오늘 일정 · 금요일</div>
+      </div>
+
+      <div class="plan-block">
+        <div class="pb-time">오전 6:00 – 7:30</div>
+        <div class="pb-card" style="background:rgba(59,142,240,0.1);border:1px solid rgba(59,142,240,0.2)">
+          <div class="pb-icon" style="background:rgba(59,142,240,0.2)">📖</div>
+          <div class="pb-info">
+            <div class="pb-subject">국어 · 비문학 독해</div>
+            <div class="pb-detail">이○○ 강사 · 2025수능특강 비문학 Day 12</div>
+            <div class="pb-progress"><div class="pb-progress-fill" style="width:100%;background:var(--blue)"></div></div>
+          </div>
+          <div class="pb-right">
+            <div class="pb-duration">1.5h</div>
+            <div class="pb-status" style="color:var(--green)">✓ 완료</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="plan-block">
+        <div class="pb-time">오후 2:00 – 4:00</div>
+        <div class="pb-card" style="background:rgba(48,209,88,0.08);border:1px solid rgba(48,209,88,0.2)">
+          <div class="pb-icon" style="background:rgba(48,209,88,0.15)">🔢</div>
+          <div class="pb-info">
+            <div class="pb-subject">수학 · 미적분 오답 복습</div>
+            <div class="pb-detail">박○○ 강사 · 킬러문항 입문 5-6강</div>
+            <div class="pb-progress"><div class="pb-progress-fill" style="width:60%;background:var(--green)"></div></div>
+          </div>
+          <div class="pb-right">
+            <div class="pb-duration">2h</div>
+            <div class="pb-status" style="color:var(--orange)">진행중</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="plan-block">
+        <div class="pb-time">오후 7:00 – 8:00</div>
+        <div class="pb-card" style="background:var(--card);border:1px solid var(--border)">
+          <div class="pb-icon" style="background:var(--orange2)">🧬</div>
+          <div class="pb-info">
+            <div class="pb-subject">탐구 · 생명과학 개념</div>
+            <div class="pb-detail">최○○ 강사 · 단원 총정리 3강</div>
+            <div class="pb-progress"><div class="pb-progress-fill" style="width:0%;background:var(--orange)"></div></div>
+          </div>
+          <div class="pb-right">
+            <div class="pb-duration">1h</div>
+            <div class="pb-status">예정</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="plan-block">
+        <div class="pb-time">오후 9:00 – 10:00</div>
+        <div class="pb-card" style="background:var(--card);border:1px solid var(--border)">
+          <div class="pb-icon" style="background:var(--purple2)">📝</div>
+          <div class="pb-info">
+            <div class="pb-subject">수학 · 확률통계 기출</div>
+            <div class="pb-detail">기출 OX풀이 자체 복습 5문항</div>
+            <div class="pb-progress"><div class="pb-progress-fill" style="width:0%;background:var(--purple)"></div></div>
+          </div>
+          <div class="pb-right">
+            <div class="pb-duration">1h</div>
+            <div class="pb-status">예정</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ 강사 매칭 화면 ════ -->
+    <div class="app-screen" id="s-match">
+      <div class="match-header">
+        <div class="match-title">강사 매칭 추천</div>
+        <div class="plan-sub">내 성적·성향 기반 AI 매칭 점수</div>
+      </div>
+
+      <!-- 내 성향 요약 -->
+      <div class="profile-summary">
+        <div class="ps-title">내 학습 프로필</div>
+        <div class="ps-chips">
+          <span class="chip chip-blue">수능 6개월</span>
+          <span class="chip chip-blue">국수영 3등급</span>
+          <span class="chip chip-green">개념형</span>
+          <span class="chip chip-green">저녁집중</span>
+          <span class="chip chip-orange">집중 40분</span>
+        </div>
+      </div>
+
+      <!-- 강사 카드들 -->
+      <div class="teacher-card-m best fade-up">
+        <div class="tc-top">
+          <div class="tc-avatar" style="background:rgba(59,142,240,0.15)">👨‍🏫</div>
+          <div class="tc-info">
+            <div class="tc-name">이○○ 강사</div>
+            <div class="tc-meta">국어·언어와매체 · 메가스터디</div>
+          </div>
+          <div class="tc-score">
+            <div class="tc-score-num">92</div>
+            <div class="tc-score-lbl">매칭점수</div>
+          </div>
+        </div>
+        <div class="match-bars">
+          <div class="mb-row"><div class="mb-label">성적대 적합</div><div class="mb-bg"><div class="mb-fill" style="width:100%;background:var(--blue)"></div></div><div class="mb-pct">100</div></div>
+          <div class="mb-row"><div class="mb-label">성향 일치도</div><div class="mb-bg"><div class="mb-fill" style="width:100%;background:var(--green)"></div></div><div class="mb-pct">100</div></div>
+          <div class="mb-row"><div class="mb-label">시험 특화도</div><div class="mb-bg"><div class="mb-fill" style="width:85%;background:var(--orange)"></div></div><div class="mb-pct">85</div></div>
+          <div class="mb-row"><div class="mb-label">속도 호환성</div><div class="mb-bg"><div class="mb-fill" style="width:90%;background:var(--purple)"></div></div><div class="mb-pct">90</div></div>
+          <div class="mb-row"><div class="mb-label">커리큘럼</div><div class="mb-bg"><div class="mb-fill" style="width:80%;background:var(--blue2)"></div></div><div class="mb-pct">80</div></div>
+          <div class="mb-row"><div class="mb-label">유사 후기</div><div class="mb-bg"><div class="mb-fill" style="width:86%;background:var(--green)"></div></div><div class="mb-pct">86</div></div>
+        </div>
+      </div>
+
+      <div class="teacher-card-m fade-up stagger1">
+        <div class="tc-top">
+          <div class="tc-avatar" style="background:rgba(48,209,88,0.1)">👩‍🏫</div>
+          <div class="tc-info">
+            <div class="tc-name">박○○ 강사</div>
+            <div class="tc-meta">수학·미적분 · 대성마이맥</div>
+          </div>
+          <div class="tc-score">
+            <div class="tc-score-num">78</div>
+            <div class="tc-score-lbl">매칭점수</div>
+          </div>
+        </div>
+        <div class="match-bars">
+          <div class="mb-row"><div class="mb-label">성적대 적합</div><div class="mb-bg"><div class="mb-fill" style="width:80%;background:var(--blue)"></div></div><div class="mb-pct">80</div></div>
+          <div class="mb-row"><div class="mb-label">성향 일치도</div><div class="mb-bg"><div class="mb-fill" style="width:50%;background:var(--green)"></div></div><div class="mb-pct">50</div></div>
+          <div class="mb-row"><div class="mb-label">시험 특화도</div><div class="mb-bg"><div class="mb-fill" style="width:92%;background:var(--orange)"></div></div><div class="mb-pct">92</div></div>
+          <div class="mb-row"><div class="mb-label">속도 호환성</div><div class="mb-bg"><div class="mb-fill" style="width:35%;background:var(--purple)"></div></div><div class="mb-pct">35</div></div>
+          <div class="mb-row"><div class="mb-label">커리큘럼</div><div class="mb-bg"><div class="mb-fill" style="width:85%;background:var(--blue2)"></div></div><div class="mb-pct">85</div></div>
+          <div class="mb-row"><div class="mb-label">유사 후기</div><div class="mb-bg"><div class="mb-fill" style="width:82%;background:var(--green)"></div></div><div class="mb-pct">82</div></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ════ 학부모 리포트 화면 ════ -->
+    <div class="app-screen" id="s-report">
+      <div class="report-header">
+        <div class="report-month">2026년 3월 월간 리포트</div>
+        <div class="report-title">김지수 학생</div>
+      </div>
+
+      <!-- 통계 -->
+      <div class="stats-grid">
+        <div class="stat-tile">
+          <div class="st-label">학습 시간</div>
+          <div class="st-num">104<span class="st-unit">h</span></div>
+          <div class="st-delta st-up">▲ +12h 전월비</div>
+        </div>
+        <div class="stat-tile">
+          <div class="st-label">계획 달성률</div>
+          <div class="st-num" style="color:var(--blue2)">73<span class="st-unit">%</span></div>
+          <div class="st-delta st-up">▲ +8%p</div>
+        </div>
+        <div class="stat-tile">
+          <div class="st-label">연속 스트릭</div>
+          <div class="st-num" style="color:var(--orange)">14<span class="st-unit">일</span></div>
+          <div class="st-delta st-up">🔥 최고 기록</div>
+        </div>
+        <div class="stat-tile">
+          <div class="st-label">학습일</div>
+          <div class="st-num">22<span class="st-unit">일</span></div>
+          <div class="st-delta" style="color:var(--t3)">31일 중</div>
+        </div>
+      </div>
+
+      <!-- 과목별 등급 -->
+      <div class="subjects-card">
+        <div class="sc-title">과목별 등급 현황</div>
+        <div class="sc-row">
+          <div class="sc-name">국어</div>
+          <div class="grade-badge gb-3">3</div>
+          <div class="sc-bar-bg"><div class="sc-bar-fill" style="width:70%;background:var(--blue)"></div></div>
+          <div class="sc-delta" style="color:var(--green)">▲1</div>
+        </div>
+        <div class="sc-row">
+          <div class="sc-name">수학</div>
+          <div class="grade-badge gb-3">3</div>
+          <div class="sc-bar-bg"><div class="sc-bar-fill" style="width:70%;background:var(--purple)"></div></div>
+          <div class="sc-delta" style="color:var(--t3)">-</div>
+        </div>
+        <div class="sc-row">
+          <div class="sc-name">영어</div>
+          <div class="grade-badge gb-2">2</div>
+          <div class="sc-bar-bg"><div class="sc-bar-fill" style="width:85%;background:var(--green)"></div></div>
+          <div class="sc-delta" style="color:var(--green)">▲1</div>
+        </div>
+        <div class="sc-row">
+          <div class="sc-name">탐구</div>
+          <div class="grade-badge gb-4">4</div>
+          <div class="sc-bar-bg"><div class="sc-bar-fill" style="width:50%;background:var(--red)"></div></div>
+          <div class="sc-delta" style="color:var(--red)">▼1</div>
+        </div>
+      </div>
+
+      <!-- 히트맵 -->
+      <div class="px" style="margin-bottom:8px;">
+        <div class="section-label">3월 학습 히트맵</div>
+      </div>
+      <div class="heatmap-grid" id="mobileHeatmap"></div>
+
+      <!-- AI 피드백 -->
+      <div style="height:12px;"></div>
+      <div class="px" style="margin-bottom:10px;">
+        <div class="section-label">AI 월간 피드백</div>
+      </div>
+      <div class="feedback-card fc-blue">
+        <div class="fc-title">💡 핵심 관찰</div>
+        <div class="fc-body">국어 비문학 독해 시간이 평균 <strong style="color:var(--t1)">2.3분 단축</strong>되었고, 오답률이 31%→21%로 개선되었습니다.</div>
+      </div>
+      <div class="feedback-card fc-orange">
+        <div class="fc-title">⚠️ 주의 필요</div>
+        <div class="fc-body">탐구 학습 시간이 전월 대비 <strong style="color:var(--t1)">41% 감소</strong>했습니다. 4월 균형 조정이 필요합니다.</div>
+      </div>
+      <div class="feedback-card fc-green">
+        <div class="fc-title">✅ 잘 되는 점</div>
+        <div class="fc-body">오전 6~8시 루틴이 <strong style="color:var(--t1)">22일 연속</strong> 유지되고 있습니다. 이 리듬을 꼭 지켜주세요!</div>
+      </div>
+    </div>
+
+  </div><!-- /phone-screen -->
+
+  <!-- 바텀 네비 -->
+  <div class="bottom-nav">
+    <button class="bnav-item active" id="bnav-home" onclick="navTo('home')">
+      <div class="bnav-icon-wrap">🏠</div>
+      <div class="bnav-label">홈</div>
+      <div class="bnav-dot"></div>
+    </button>
+    <button class="bnav-item" id="bnav-plan" onclick="navTo('plan')">
+      <div class="bnav-icon-wrap">📋</div>
+      <div class="bnav-label">계획</div>
+      <div class="bnav-dot"></div>
+    </button>
+    <button class="bnav-item" id="bnav-match" onclick="navTo('match')">
+      <div class="bnav-icon-wrap">🎯</div>
+      <div class="bnav-label">매칭</div>
+      <div class="bnav-dot"></div>
+    </button>
+    <button class="bnav-item" id="bnav-report" onclick="navTo('report')">
+      <div class="bnav-icon-wrap">📊</div>
+      <div class="bnav-label">리포트</div>
+      <div class="bnav-dot"></div>
+    </button>
+  </div>
+
+</div><!-- /phone-frame -->
+
+<script>
+// 상단 선택 탭 ↔ 바텀 네비 동기화
+function showScreen(id, btn) {
+  document.querySelectorAll('.sel-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  navTo(id);
+}
+
+function navTo(id) {
+  document.querySelectorAll('.app-screen').forEach(s => s.classList.remove('visible'));
+  document.getElementById('s-' + id).classList.add('visible');
+  document.querySelectorAll('.bnav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('bnav-' + id).classList.add('active');
+  // 선택 탭도 동기화
+  const btns = document.querySelectorAll('.sel-btn');
+  const map = { home:0, plan:1, match:2, report:3 };
+  btns.forEach(b => b.classList.remove('active'));
+  btns[map[id]].classList.add('active');
+  document.getElementById('phoneScreen').scrollTop = 0;
+}
+
+// 투두 체크
+function toggleTodo(el) {
+  el.classList.toggle('checked');
+  el.closest('.todo-item').classList.toggle('done');
+}
+
+// 히트맵 생성
+const hmData = [3,4,3,2,4,1,0, 2,3,4,3,3,2,1, 1,4,4,2,4,3,0, 3,0,3,3,4,4,2, 4,4,2,4,3,0,1];
+document.getElementById('mobileHeatmap').innerHTML =
+  hmData.map(v => `<div class="hm-cell hm-${v}"></div>`).join('');
+</script>
+</body>
+</html>
